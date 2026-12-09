@@ -13,6 +13,9 @@ services:
         INSTALL_OMP: ${INSTALL_OMP:-true}
         CLAUDE_CODE_VERSION: ${CLAUDE_CODE_VERSION:-latest}
         INSTALL_FREECAD_MCP: ${INSTALL_FREECAD_MCP:-false}
+        INSTALL_FREECAD: ${INSTALL_FREECAD:-false}
+        FREECAD_VERSION: ${FREECAD_VERSION:-1.1.4}
+        INSTALL_KICAD: ${INSTALL_KICAD:-false}
     image: agent-sandbox
 
     stdin_open: true

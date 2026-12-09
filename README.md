@@ -19,14 +19,18 @@ agent-workspace --build claude   # rebuild the image first
 ```
 The docker image is built on first use. Agents can be left out of the image by setting `INSTALL_CLAUDE`, `INSTALL_CODEX`, `INSTALL_OPENCODE` or `INSTALL_OMP` to `false` in `.env`; rebuild with `--build` afterwards. `AGENT_HOME` (default `~/Docker/agent-workspace/home`) is mounted as `/home/agent` and keeps logins, sessions and config.
 
-## Optional MCP Servers
-Enable in `.env`, rebuild with `--build`, then register with your agent (e.g. `claude mcp add <name> -- <command>`).
-
-| Server | `.env` | Command | Notes |
-|---|---|---|---|
-| [freecad-mcp](https://github.com/neka-nat/freecad-mcp) | `INSTALL_FREECAD_MCP=true` | `freecad-mcp --host host.docker.internal` | Requires FreeCAD MCP addon on host, port 9875 |
-
 ## Included Tools
-python (uv), uv, ruff, node LTS, bun, tectonic, pandoc, ffmpeg, imagemagick, poppler, git, gh, glab, ripgrep, fd, jq, yq, and standard build and debug tools.
+python (uv), ruff, node LTS, bun, tectonic, pandoc, ffmpeg, imagemagick, poppler, git, gh, glab, ripgrep, fd, jq, yq, pdf-reader-mcp, and standard build and debug tools.
 
 The container is read-only, runs without capabilities, and has memory, CPU and pid limits. See `docker-compose.yml`.
+
+## Optional Tools
+Enable in `.env`, then rebuild with `--build`.
+
+| `.env` | Adds |
+|---|---|
+| `INSTALL_FREECAD_MCP=true` | [freecad-mcp](https://github.com/neka-nat/freecad-mcp) server |
+| `INSTALL_FREECAD=true` | FreeCAD `freecadcmd` (alternative to using the FreeCAD MCP server) |
+| `INSTALL_KICAD=true` | KiCad `kicad-cli` |
+
+MCP Servers need to be registered with your agent, e.g. `claude mcp add freecad -- freecad-mcp --host host.docker.internal`.

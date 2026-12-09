@@ -17,6 +17,9 @@ ARG INSTALL_OPENCODE=true
 ARG INSTALL_OMP=true
 ARG CLAUDE_CODE_VERSION=latest
 ARG INSTALL_FREECAD_MCP=false
+ARG INSTALL_FREECAD=false
+ARG FREECAD_VERSION=1.1.4
+ARG INSTALL_KICAD=false
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates curl wget git openssh-client gh \
@@ -47,6 +50,51 @@ RUN set -eux; \
         | tar -xz -C /usr/local/bin tectonic; \
     chmod +x /usr/local/bin/tectonic; \
     yq --version; glab --version; tectonic --version
+
+RUN set -eux; \
+    if [ "$INSTALL_FREECAD" = "true" ]; then \
+        case "$(dpkg --print-architecture)" in \
+            amd64) fc_arch=x86_64 ;; \
+            arm64) fc_arch=aarch64 ;; \
+            *) echo "unsupported architecture for FreeCAD" >&2; exit 1 ;; \
+        esac; \
+        fc_name="FreeCAD_${FREECAD_VERSION}-Linux-${fc_arch}-py311.AppImage"; \
+        fc_url="https://github.com/FreeCAD/FreeCAD/releases/download/${FREECAD_VERSION}"; \
+        mkdir /tmp/freecad; cd /tmp/freecad; \
+        curl -fsSL -o "$fc_name" "$fc_url/$fc_name"; \
+        curl -fsSL "$fc_url/$fc_name-SHA256.txt" | sha256sum -c -; \
+        chmod +x "$fc_name"; \
+        "./$fc_name" --appimage-extract >/dev/null; \
+        mv squashfs-root /opt/freecad; \
+        cd /; rm -rf /tmp/freecad; \
+        chmod -R a+rX /opt/freecad; \
+        printf '%s\n' \
+            '#!/bin/sh' \
+            'export PREFIX=/opt/freecad/usr PYTHONHOME=/opt/freecad/usr PATH_TO_FREECAD_LIBDIR=/opt/freecad/usr/lib' \
+            'export SSL_CERT_FILE=/opt/freecad/usr/ssl/cacert.pem GIT_SSL_CAINFO=/opt/freecad/usr/ssl/cacert.pem' \
+            'exec /opt/freecad/usr/bin/freecadcmd "$@"' \
+            > /usr/local/bin/freecadcmd; \
+        chmod 755 /usr/local/bin/freecadcmd; \
+        HOME=/tmp/freecad-check freecadcmd -c "import FreeCAD; d = FreeCAD.newDocument('T'); b = d.addObject('Part::Box', 'B'); d.recompute(); print('FREECAD_OK', FreeCAD.Version()[:3], b.Shape.Volume)" \
+            | tee /dev/stderr | grep -q FREECAD_OK; \
+        rm -rf /tmp/freecad-check; \
+    fi
+
+RUN set -eux; \
+    if [ "$INSTALL_KICAD" = "true" ]; then \
+        printf '%s\n' \
+            'Types: deb' \
+            'URIs: http://deb.debian.org/debian' \
+            'Suites: trixie-backports' \
+            'Components: main' \
+            'Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp' \
+            > /etc/apt/sources.list.d/debian-backports.sources; \
+        apt-get update; \
+        apt-get install -y --no-install-recommends -t trixie-backports kicad; \
+        rm -rf /var/lib/apt/lists/*; \
+        HOME=/tmp/kicad-check kicad-cli version; \
+        rm -rf /tmp/kicad-check; \
+    fi
 
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
