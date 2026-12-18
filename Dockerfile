@@ -30,7 +30,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         less diffutils patch unzip zip file \
         pandoc poppler-utils ffmpeg imagemagick \
         procps htop lsof iputils-ping dnsutils \
-        fonts-lmodern \
+        fonts-lmodern libhdf5-dev \
     && ln -s "$(command -v fdfind)" /usr/local/bin/fd \
     && rm -rf /var/lib/apt/lists/*
 
