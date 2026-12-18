@@ -16,6 +16,8 @@ services:
         INSTALL_FREECAD: ${INSTALL_FREECAD:-false}
         FREECAD_VERSION: ${FREECAD_VERSION:-1.1.4}
         INSTALL_KICAD: ${INSTALL_KICAD:-false}
+        INSTALL_LEAN: ${INSTALL_LEAN:-false}
+        ELAN_VERSION: ${ELAN_VERSION:-4.5.0}
     image: agent-sandbox
 
     stdin_open: true

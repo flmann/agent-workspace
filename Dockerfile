@@ -20,6 +20,8 @@ ARG INSTALL_FREECAD_MCP=false
 ARG INSTALL_FREECAD=false
 ARG FREECAD_VERSION=1.1.4
 ARG INSTALL_KICAD=false
+ARG INSTALL_LEAN=false
+ARG ELAN_VERSION=4.5.0
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates curl wget git openssh-client gh \
@@ -96,6 +98,23 @@ RUN set -eux; \
         rm -rf /tmp/kicad-check; \
     fi
 
+RUN set -eux; \
+    if [ "$INSTALL_LEAN" = "true" ]; then \
+        case "$(dpkg --print-architecture)" in \
+            amd64) elan_arch=x86_64 ;; \
+            arm64) elan_arch=aarch64 ;; \
+            *) echo "unsupported architecture for elan" >&2; exit 1 ;; \
+        esac; \
+        mkdir /tmp/elan; \
+        curl -fsSL "https://github.com/leanprover/elan/releases/download/v${ELAN_VERSION}/elan-${elan_arch}-unknown-linux-gnu.tar.gz" \
+            | tar -xz -C /tmp/elan elan-init; \
+        ELAN_HOME=/opt/elan /tmp/elan/elan-init -y --no-modify-path --default-toolchain none; \
+        rm -rf /tmp/elan /opt/elan/env; \
+        ln -s /opt/elan/bin/* /usr/local/bin/; \
+        chmod -R a+rX /opt/elan; \
+        elan --version; \
+    fi
+
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
@@ -145,6 +164,7 @@ RUN groupadd -g "${AGENT_GID}" agent \
 ENV HOME=/home/agent \
     TERM=xterm-256color \
     TZ=Europe/Berlin \
+    ELAN_HOME=/home/agent/.elan \
     PATH="/home/agent/.local/bin:${PATH}"
 
 USER agent

@@ -32,5 +32,6 @@ Enable in `.env`, then rebuild with `--build`.
 | `INSTALL_FREECAD_MCP=true` | [freecad-mcp](https://github.com/neka-nat/freecad-mcp) server |
 | `INSTALL_FREECAD=true` | FreeCAD `freecadcmd` (alternative to using the FreeCAD MCP server) |
 | `INSTALL_KICAD=true` | KiCad `kicad-cli` |
+| `INSTALL_LEAN=true` | [elan](https://github.com/leanprover/elan) with `lean` and `lake` for Lean 4 |
 
 MCP Servers need to be registered with your agent, e.g. `claude mcp add freecad -- freecad-mcp --host host.docker.internal`.
