@@ -6,6 +6,15 @@
 #   agent-workspace codex --help    # any command plus arguments
 #   agent-workspace                 # start bash
 #   agent-workspace --build claude  # rebuild the image
+#   agent-workspace -m ../lib -m ~/data:ro claude
+#                                   # also mount ../lib at /workspace2 and
+#                                   # ~/data read-only at /workspace3
+#
+# Options:
+#   --build             rebuild the image before starting
+#   -m, --mount DIR     mount DIR at /workspace2, /workspace3, ... in the
+#                       order given; append :ro to mount it read-only
+#   -h, --help          show this help
 #
 # Can be symlinked:
 #   ln -s /path/to/agent-workspace ~/.local/bin/agent-workspace
@@ -26,7 +35,33 @@ image="agent-sandbox"
 service="agent"
 
 usage() {
-  sed -n '2,12p' "$src" | sed 's/^# \{0,1\}//'
+  # Print the comment block at the top of this file.
+  awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$src"
+}
+
+die() {
+  echo "agent-workspace: $*" >&2
+  exit 1
+}
+
+# Extra bind mounts as "-v SRC:/workspaceN[:ro]" arguments for compose run.
+mounts=()
+add_mount() {
+  local path="$1" mode=""
+  if [[ "$path" == *:ro ]]; then
+    path="${path%:ro}"
+    mode=":ro"
+  fi
+  [[ -n "$path" ]] || die "--mount needs a directory"
+  # The shell leaves ~ unexpanded in --mount=~/dir.
+  [[ "$path" == "~" || "$path" == "~/"* ]] && path="$HOME${path#\~}"
+  # Docker would create a missing source as an empty root-owned directory.
+  [[ -d "$path" ]] || die "--mount: not a directory: $path"
+  path="$(cd -P "$path" && pwd)"
+  [[ "$path" != *:* ]] || die "--mount: paths containing ':' are not supported: $path"
+  local target="/workspace$(( ${#mounts[@]} / 2 + 2 ))"
+  mounts+=(-v "$path:$target$mode")
+  echo "agent-workspace: mounting $path at $target${mode:+ (read-only)}" >&2
 }
 
 build=0
@@ -34,6 +69,10 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     -h|--help) usage; exit 0 ;;
     --build)   build=1; shift ;;
+    -m|--mount)
+      [[ $# -ge 2 ]] || die "$1 needs a directory"
+      add_mount "$2"; shift 2 ;;
+    --mount=*) add_mount "${1#--mount=}"; shift ;;
     --)        shift; break ;;
     *)         break ;;
   esac
@@ -75,4 +114,5 @@ while :; do
   docker container inspect "$name" >/dev/null 2>&1 || break  # retry on collision
 done
 
-exec "${compose[@]}" run --rm --name "$name" "$service" "$@"
+# ${mounts[@]+...} keeps an empty array safe under set -u in bash < 4.4 (macOS).
+exec "${compose[@]}" run --rm --name "$name" ${mounts[@]+"${mounts[@]}"} "$service" "$@"

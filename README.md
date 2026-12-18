@@ -16,6 +16,7 @@ ln -s "$PWD/agent-workspace" ~/.local/bin/agent-workspace
 agent-workspace claude           # or codex, opencode, omp
 agent-workspace                  # plain bash
 agent-workspace --build claude   # rebuild the image first
+agent-workspace -m ../lib -m ~/data:ro claude   # mount extra directories
 ```
 The docker image is built on first use. Agents can be left out of the image by setting `INSTALL_CLAUDE`, `INSTALL_CODEX`, `INSTALL_OPENCODE` or `INSTALL_OMP` to `false` in `.env`; rebuild with `--build` afterwards. `AGENT_HOME` (default `~/Docker/agent-workspace/home`) is mounted as `/home/agent` and keeps logins, sessions and config.
 
