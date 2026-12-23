@@ -8,6 +8,7 @@ cp .env.sample .env          # adjust AGENT_HOME, uid/gid, API keys
 mkdir -p $PWD/home
 chmod +x agent-workspace
 # optional :
+mkdir -p ~/.local/bin/
 ln -s "$PWD/agent-workspace" ~/.local/bin/agent-workspace
 ```
 
